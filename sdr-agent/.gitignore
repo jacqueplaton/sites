@@ -1,0 +1,7 @@
+# Resultados e histórico ficam só no seu computador
+saida/
+data/
+.env
+__pycache__/
+.pytest_cache/
+.venv/

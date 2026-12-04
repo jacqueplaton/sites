@@ -1,0 +1,68 @@
+# ==========================================================================
+# Configuração do SDR de prospecção
+# --------------------------------------------------------------------------
+# Edite os valores entre aspas. Linhas começando com # são comentários.
+# Depois de editar, rode:  python -m sdr verificar
+# ==========================================================================
+
+[agencia]
+# Nome da sua agência, como deve aparecer na mensagem
+nome = "Sua Agência"
+# Quem assina as mensagens
+remetente = "Seu Nome"
+# O que você vende (uma frase)
+servico = "criação de sites e gestão de anúncios no Google e Instagram"
+# A oferta de entrada: algo fácil de aceitar
+oferta = "um diagnóstico gratuito de 15 minutos do site e da presença no Google"
+# Provas e diferenciais REAIS (a IA só usa o que estiver aqui). Pode deixar vazio: []
+diferenciais = [
+  "atendemos negócios locais da região",
+]
+# Link da sua agenda (Calendly, Cal.com, Google Agenda). Pode deixar vazio.
+link_agenda = ""
+# Frase de descadastro adicionada no fim da 1ª mensagem (LGPD). Não apague.
+optout = "Se preferir não receber mais mensagens, é só responder SAIR."
+
+[busca]
+# O que procurar no Google Maps
+nicho = "clínica odontológica"
+cidade = "Campinas, SP"
+# Quantos resultados buscar (máximo do Google: 60)
+limite = 40
+# Ignora empresas com menos avaliações que isso (filtra negócios muito pequenos ou inativos)
+avaliacoes_minimas = 5
+# Só entram na planilha leads com nota de oportunidade igual ou maior que isso (0 a 100)
+nota_minima = 20
+
+[canal]
+# "whatsapp" ou "email"
+principal = "whatsapp"
+# Tom de voz das mensagens
+tom = "direto, simpático e profissional, sem exageros de vendedor"
+# Tamanho máximo da 1ª mensagem de WhatsApp (caracteres)
+max_caracteres_whatsapp = 450
+
+[ia]
+# true = mensagens personalizadas pelo Claude; false = modelos prontos (grátis)
+usar_ia = true
+# Modelo do Claude. Para gastar menos, troque por "claude-haiku-5-5".
+modelo = "claude-opus-5-5"
+# Esforço de raciocínio: "low", "medium" ou "high"
+esforco = "medium"
+# Quantas mensagens gerar ao mesmo tempo
+paralelo = 4
+
+# Pontos somados na nota de oportunidade para cada problema encontrado.
+# Nota alta = empresa que mais precisa do seu serviço. Ajuste ao que você vende
+# (ex.: se você só faz tráfego pago, aumente "sem_pixel" e zere "nao_mobile").
+[pesos]
+sem_site = 40
+site_fora_do_ar = 35
+sem_https = 10
+nao_mobile = 15
+lento = 10
+sem_pixel = 10
+sem_analytics = 5
+sem_whatsapp_site = 10
+poucas_avaliacoes = 10
+nota_google_baixa = 5
