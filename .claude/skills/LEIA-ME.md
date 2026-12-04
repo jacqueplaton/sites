@@ -31,6 +31,7 @@ Depois abra o Claude Code na pasta e rode `/skills` para conferir se apareceram.
 | `excalidraw-diagram` | Diagrama editável (.excalidraw) | Não |
 | `visualizations` | PNG estilo desenhado à mão | API key kie.ai |
 | `excalidraw-visuals` | Idem, versão com script | API key kie.ai |
+| `prospeccao-local-jacque` | Acha 5 negócios locais por rodada, qualifica e prepara WhatsApp + 2 follow-ups. ZIP pronto em `skills-zip/` | Precisa de pesquisa na web ativada |
 
 ## Antes de usar video-to-website
 
