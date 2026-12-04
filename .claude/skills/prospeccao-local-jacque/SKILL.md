@@ -1,6 +1,6 @@
 ---
 name: prospeccao-local-jacque
-description: Encontra e qualifica pequenos negócios locais como potenciais clientes da Jacque (sites, Google Ads e Perfil da Empresa no Google) e prepara mensagens de WhatsApp personalizadas com dois follow-ups. Use sempre que a Jacque pedir para prospectar, buscar leads ou clientes, montar lista de empresas, analisar empresas de um segmento e cidade, fazer uma nova rodada, ou escrever uma abordagem de WhatsApp para negócio local. Exemplos - "prospecta dentistas em Campinas", "acha 5 pet shops em Santos", "analisa essas empresas que te mandei", "mais 5". Não use para criar sites, gerenciar campanhas ou responder clientes que já fecharam.
+description: "Prospecção local da Jacque: acha 5 negócios por rodada, verifica uma oportunidade (site, Google Ads, Perfil no Google) e prepara WhatsApp + 2 follow-ups. Use ao pedir para prospectar ou buscar leads."
 ---
 
 # Prospecção local — Jacque
