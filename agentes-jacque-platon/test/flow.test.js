@@ -52,7 +52,10 @@ test('limita buscas e mensagens e só inclui resultados com fonte consultada', a
   const selected = config({ maxResults: 2, searchCalls: 3 });
   const providers = createProviders(selected, fetcher);
   const leads = await providers.research();
-  assert.deepEqual(leads.leads, [fixture]);
+  assert.equal(leads.leads.length, 1);
+  assert.deepEqual({ ...leads.leads[0], profileStatus: undefined }, {
+    ...fixture, serviceArea: '', profileStatus: undefined, websiteUrl: '', profileUrl: '', cnpj: '', instagram: '', services: [], facts: [],
+  });
   assert.equal(leads.usage.searches, 1);
   assert.equal(calls[0].body.max_tool_calls, 3);
   assert.equal(calls[0].body.store, false);
@@ -205,9 +208,11 @@ test('encadeia os módulos SDR e construtor em uma prévia sem disparar contato 
     assert.equal(lead.evidence, fixture.evidence);
     return response(completed({ sites: [{
       leadId: lead.leadId,
-      theme: 'coastal',
-      intro: 'Informações sobre atendimento em Natal.',
-      services: ['Serviços', 'Atendimento & orçamento'],
+      layout: 'climatizacao',
+      headline: 'Climatização em Natal',
+      intro: 'Informações sobre atendimento & orçamento em Natal.',
+      services: [],
+      pending: ['Confirmar horário de atendimento'],
     }] }));
   });
   const engine = createEngine({ config: selected, store, providers });
@@ -217,8 +222,10 @@ test('encadeia os módulos SDR e construtor em uma prévia sem disparar contato 
   const project = JSON.parse(store.lead(row.id).proposal);
   const html = buildHtml(project);
   assert.match(html, /Oficina Exemplo/);
-  assert.match(html, /Prévia conceitual para revisão/);
-  assert.match(html, /Atendimento &amp; orçamento/);
+  assert.match(html, /Prévia demonstrativa para avaliação/);
+  assert.match(html, /atendimento &amp; orçamento/);
+  assert.match(html, /Confirmar horário de atendimento/);
+  assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
   assert.doesNotMatch(html, /https:\/\/wa\.me\//);
   await engine.tick(new Date('2026-07-07T12:02:00Z'));
   assert.equal(calls.length, 2);

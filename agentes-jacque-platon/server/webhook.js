@@ -34,10 +34,14 @@ export function applyEvent(event, config, store, now = Date.now()) {
       const value = change?.value;
       if (change?.field !== 'messages' || value?.metadata?.phone_number_id !== config.phoneNumberId) continue;
       for (const message of list(value.messages)) {
-        if (!message || !askedToStop(message)) continue;
+        if (!message) continue;
         const phone = normalizePhone(message.from);
+        if (!phone) continue;
         const milliseconds = Number(message.timestamp) * 1000;
-        if (phone) store.withdraw(phone, Number.isSafeInteger(milliseconds) && milliseconds > 0 && milliseconds <= now ? milliseconds : now);
+        const at = Number.isSafeInteger(milliseconds) && milliseconds > 0 && milliseconds <= now ? milliseconds : now;
+        // Qualquer mensagem recebida conta como resposta; o conteúdo não é guardado.
+        store.reply?.(phone, at);
+        if (askedToStop(message)) store.withdraw(phone, at);
       }
       for (const status of list(value.statuses)) {
         if (typeof status?.id !== 'string') continue;

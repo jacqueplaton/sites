@@ -1,27 +1,31 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { buildHtml, normalizePhone } from '../public/domain.js';
+import { normalizePhone } from '../public/domain.js';
+import { normalizeProject, renderSite, validateSite } from '../public/site.js';
+import { COMMERCIAL } from '../public/stages.js';
 import { applyEvent, authentic } from './webhook.js';
-import { timeZone } from './config.js';
+import { publicSettings } from './config.js';
+import { localClock } from './engine.js';
+import { exportPackage } from './export.js';
 
 class RequestError extends Error {
-  constructor(status, message) {
+  constructor(status, message, extra = {}) {
     super(message);
     this.status = status;
+    this.extra = extra;
   }
 }
 
 const publicFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
-  ['/app.css', ['app.css', 'text/css; charset=utf-8']],
-  ['/automation.css', ['automation.css', 'text/css; charset=utf-8']],
-  ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
-  ['/automation.js', ['automation.js', 'text/javascript; charset=utf-8']],
-  ['/office.js', ['office.js', 'text/javascript; charset=utf-8']],
-  ['/domain.js', ['domain.js', 'text/javascript; charset=utf-8']],
+  ...['app.css', 'automation.css'].map(file => ['/' + file, [file, 'text/css; charset=utf-8']]),
+  ...['app.js', 'automation.js', 'office.js', 'domain.js', 'site.js', 'sdr-rules.js', 'stages.js']
+    .map(file => ['/' + file, [file, 'text/javascript; charset=utf-8']]),
 ]);
+
+const PREVIEW_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'";
 
 function send(response, status, data, contentType, otherHeaders = {}) {
   response.writeHead(status, {
@@ -65,7 +69,7 @@ async function rawBody(request, limit = 1_000_000) {
 
 function objectFrom(body) {
   let value;
-  try { value = JSON.parse(body.toString('utf8')); }
+  try { value = JSON.parse(body.toString('utf8') || '{}'); }
   catch { throw new RequestError(400, 'JSON inválido.'); }
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new RequestError(400, 'Envie um objeto JSON.');
   return value;
@@ -79,13 +83,22 @@ async function jsonBody(request, config) {
   const officeOrigin = config.publicOrigin || 'http://' + request.headers.host;
   if (origin && origin !== officeOrigin) throw new RequestError(403, 'Origem da requisição inválida.');
   if (request.headers['sec-fetch-site'] === 'cross-site') throw new RequestError(403, 'Ação disponível no próprio escritório.');
-  return objectFrom(await rawBody(request, 32_768));
+  return objectFrom(await rawBody(request, 65_536));
 }
 
 function validatePhone(value) {
   const phone = normalizePhone(value);
   if (!phone) throw new RequestError(400, 'Informe um WhatsApp brasileiro com DDD.');
   return phone;
+}
+
+function userError(task) {
+  try {
+    return task();
+  } catch (error) {
+    if (error instanceof TypeError || error.code) throw error;
+    throw new RequestError(400, error.message);
+  }
 }
 
 async function webhook(request, response, url, config, store) {
@@ -106,27 +119,47 @@ async function webhook(request, response, url, config, store) {
   return json(response, 200, { received: true });
 }
 
-function jobSettings(config) {
+function usageSince(store, now) {
+  const { minute } = localClock(new Date(now));
+  const startOfDay = now - minute * 60_000 - (now % 60_000);
   return {
-    timeZone,
-    city: config.city,
-    niches: config.niches,
-    researchTime: config.researchTime,
-    sendTime: config.sendTime,
-    discoveryEnabled: config.discoveryEnabled,
-    outreachEnabled: config.outreachEnabled,
-    maxResults: config.maxResults,
-    maxProposals: config.maxProposals,
-    maxSends: config.maxSends,
-    minimumScore: config.minimumScore,
+    today: store.usageSummary(startOfDay),
+    last30: store.usageSummary(now - 30 * 86_400_000),
   };
 }
 
-export function createHttpServer({ config, store }) {
+function editedProject(data, lead) {
+  const input = data.project && typeof data.project === 'object' ? data.project : null;
+  if (!input) throw new RequestError(400, 'Envie o conteúdo da prévia.');
+  const project = normalizeProject({ ...input, version: 3, leadId: lead.id, demo: !!lead.demo, generator: 'editado por Jacque' });
+  if (!project.business || !project.segment || !project.city) throw new RequestError(400, 'Informe empresa, segmento e cidade.');
+  if (input.phone && !project.phone) throw new RequestError(400, 'Informe um WhatsApp brasileiro com DDD.');
+  return project;
+}
+
+function zipResponse(response, result) {
+  if (!result.ok) throw new RequestError(422, 'A prévia não passou na validação.', { validation: result.validation });
+  return send(response, 200, result.zip, 'application/zip', { 'Content-Disposition': 'attachment; filename="' + result.filename + '"' });
+}
+
+export function createHttpServer({ config, store, engine = null }) {
+  const background = (task, label) => task().catch(error => console.error(label, error.code || error.name || error.message));
+
   return createServer(async (request, response) => {
     try {
       const url = new URL(request.url, 'http://local.invalid');
       if (url.pathname === '/webhooks/whatsapp') return await webhook(request, response, url, config, store);
+
+      // Link privado da prévia aprovada, para o negócio avaliar: sem login, sem indexação.
+      const hosted = /^\/p\/([\w-]{20,40})$/.exec(url.pathname);
+      if (hosted && ['GET', 'HEAD'].includes(request.method)) {
+        const preview = config.previewHosting ? store.previewByToken(hosted[1]) : null;
+        if (!preview) return send(response, 404, 'Prévia não encontrada.', 'text/plain; charset=utf-8', { 'X-Robots-Tag': 'noindex, nofollow' });
+        return send(response, 200, request.method === 'HEAD' ? '' : renderSite(preview.project), 'text/html; charset=utf-8', {
+          'X-Robots-Tag': 'noindex, nofollow', 'Content-Security-Policy': PREVIEW_CSP,
+        });
+      }
+
       if (!signedIn(request, config)) {
         return send(response, 401, 'Acesso reservado ao escritório.', 'text/plain; charset=utf-8', {
           'WWW-Authenticate': 'Basic realm="Escritorio Jacque Platon", charset="UTF-8"',
@@ -134,25 +167,28 @@ export function createHttpServer({ config, store }) {
       }
 
       const isRead = ['GET', 'HEAD'].includes(request.method);
+      const route = request.method + ' ' + url.pathname;
       if (isRead && publicFiles.has(url.pathname)) {
         const [file, mime] = publicFiles.get(url.pathname);
         const bytes = request.method === 'HEAD' ? '' : await readFile(new URL('../public/' + file, import.meta.url));
         return send(response, 200, bytes, mime);
       }
-      if (request.method === 'GET' && url.pathname === '/api/painel') {
-        return json(response, 200, { ...store.dashboard(), settings: jobSettings(config) });
+      if (route === 'GET /api/painel') {
+        const now = Date.now();
+        return json(response, 200, {
+          ...store.dashboard(now),
+          settings: publicSettings(config),
+          status: engine ? engine.status(now) : null,
+          usage: usageSince(store, now),
+        });
       }
-      if (request.method === 'POST' && url.pathname === '/api/leads') {
+      if (route === 'POST /api/leads') {
         const data = await jsonBody(request, config);
-        try {
-          const lead = store.saveLead(data, 'manual');
-          return json(response, 201, { id: lead.id });
-        } catch (error) {
-          if (error instanceof TypeError || error.code) throw error;
-          throw new RequestError(400, error.message);
-        }
+        const lead = userError(() => store.saveLead(data, 'manual'));
+        store.qualify(lead.id);
+        return json(response, 201, { id: lead.id, merged: lead.merged });
       }
-      if (request.method === 'POST' && url.pathname === '/api/consents') {
+      if (route === 'POST /api/consents') {
         const data = await jsonBody(request, config);
         const phone = validatePhone(data.phone);
         if (data.confirmed !== true) throw new RequestError(400, 'Confirme que a pessoa autorizou as mensagens comerciais.');
@@ -160,35 +196,136 @@ export function createHttpServer({ config, store }) {
         if (typeof data.consentAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T.+Z$/.test(data.consentAt)) {
           throw new RequestError(400, 'Informe a data da autorização.');
         }
-        try {
-          store.giveConsent({ phone, leadId: data.leadId, evidence: data.evidence, consentAt: Date.parse(data.consentAt) });
-          return json(response, 201, { authorized: true });
-        } catch (error) {
-          if (error instanceof TypeError || error.code) throw error;
-          throw new RequestError(400, error.message);
-        }
+        userError(() => store.giveConsent({ phone, leadId: data.leadId, evidence: data.evidence, consentAt: Date.parse(data.consentAt) }));
+        return json(response, 201, { authorized: true });
       }
-      if (request.method === 'POST' && url.pathname === '/api/optouts') {
+      if (route === 'POST /api/optouts') {
         const data = await jsonBody(request, config);
         store.withdraw(validatePhone(data.phone));
         return json(response, 200, { withdrawn: true });
       }
-      const match = /^\/api\/leads\/([a-f0-9-]{36})\/(brief|site)$/.exec(url.pathname);
-      if (request.method === 'GET' && match) {
-        const lead = store.lead(match[1]);
-        if (!lead?.proposal) throw new RequestError(404, 'Prévia não encontrada.');
-        const project = JSON.parse(lead.proposal);
-        if (match[2] === 'brief') return json(response, 200, project);
-        return send(response, 200, buildHtml(project), 'text/html; charset=utf-8', {
-          'Content-Disposition': 'attachment; filename="index.html"',
-        });
+      if (route === 'POST /api/controls') {
+        const data = await jsonBody(request, config);
+        if (!engine) throw new RequestError(503, 'O agendador não está ativo neste processo.');
+        if (typeof data.paused !== 'boolean') throw new RequestError(400, 'Informe se a rotina deve ficar pausada.');
+        userError(() => engine.setPaused(data.routine, data.paused));
+        return json(response, 200, engine.status());
+      }
+      if (route === 'POST /api/runs/demo') {
+        const data = await jsonBody(request, config);
+        if (data.confirmed !== true) throw new RequestError(400, 'Confirme a execução da pesquisa de teste com dados fictícios.');
+        if (!engine) throw new RequestError(503, 'O agendador não está ativo neste processo.');
+        if (engine.busy) throw new RequestError(409, 'Há uma rotina em andamento. Aguarde a conclusão.');
+        background(() => engine.runDemo(), 'Falha na pesquisa de teste');
+        return json(response, 202, { started: true, demo: true });
+      }
+      if (route === 'POST /api/demo/clear') {
+        await jsonBody(request, config);
+        if (engine?.busy) throw new RequestError(409, 'Há uma rotina em andamento. Aguarde a conclusão.');
+        return json(response, 200, { removed: store.removeDemo() });
+      }
+      if (route === 'POST /api/export') {
+        const data = await jsonBody(request, config);
+        if (!data.project || typeof data.project !== 'object') throw new RequestError(400, 'Envie o conteúdo da prévia.');
+        return zipResponse(response, exportPackage(data.project, {}));
+      }
+
+      const leadRoute = /^\/api\/leads\/([a-f0-9-]{36})\/(brief|site|previews|preview|draft|commercial|discard|events)$/.exec(url.pathname);
+      if (leadRoute) {
+        const [, id, action] = leadRoute;
+        const lead = store.lead(id);
+        if (!lead) throw new RequestError(404, 'Empresa não encontrada.');
+        if (request.method === 'GET' && (action === 'brief' || action === 'site')) {
+          const latest = store.latestPreview(id);
+          if (!latest) throw new RequestError(404, 'Prévia não encontrada.');
+          if (action === 'brief') {
+            return json(response, 200, { ...normalizeProject(latest.project), previewId: latest.id, previewVersion: latest.version, previewStatus: latest.status });
+          }
+          return send(response, 200, renderSite(latest.project), 'text/html; charset=utf-8', {
+            'Content-Disposition': 'attachment; filename="index.html"',
+          });
+        }
+        if (request.method === 'GET' && action === 'previews') return json(response, 200, { previews: store.previews(id) });
+        if (request.method === 'GET' && action === 'events') return json(response, 200, { events: store.events(id) });
+        if (request.method === 'POST' && action === 'previews') {
+          const data = await jsonBody(request, config);
+          const project = editedProject(data, lead);
+          const saved = store.savePreview(id, project, { createdBy: 'jacque', note: data.note || 'Editada no construtor', generator: 'editado por Jacque' });
+          return json(response, 201, { ...saved, validation: validateSite(renderSite(project), project) });
+        }
+        if (request.method === 'POST' && action === 'preview') {
+          await jsonBody(request, config);
+          if (!engine) throw new RequestError(503, 'O agendador não está ativo neste processo.');
+          if (engine.busy) throw new RequestError(409, 'Há uma rotina em andamento. Tente novamente em instantes.');
+          if (!store.requestPreview(id)) throw new RequestError(400, 'Reative a empresa antes de gerar a prévia.');
+          background(() => engine.buildNow(id), 'Falha ao gerar prévia');
+          return json(response, 202, { requested: true, ai: !!config.openaiKey && !lead.demo });
+        }
+        if (request.method === 'POST' && action === 'draft') {
+          const data = await jsonBody(request, config);
+          if (typeof data.draft !== 'string') throw new RequestError(400, 'Envie o texto do rascunho.');
+          store.setDraft(id, data.draft);
+          return json(response, 200, { draft: store.lead(id).draft });
+        }
+        if (request.method === 'POST' && action === 'commercial') {
+          const data = await jsonBody(request, config);
+          if (!Object.hasOwn(COMMERCIAL, data.status)) throw new RequestError(400, 'Status comercial inválido.');
+          store.setCommercial(id, data.status);
+          return json(response, 200, { status: data.status });
+        }
+        if (request.method === 'POST' && action === 'discard') {
+          const data = await jsonBody(request, config);
+          store.discard(id, data.discarded !== false);
+          return json(response, 200, { discarded: data.discarded !== false });
+        }
+      }
+
+      const previewRoute = /^\/api\/previews\/([a-f0-9-]{36})(?:\/(html|export|approve|publish|restore))?$/.exec(url.pathname);
+      if (previewRoute) {
+        const [, id, action = ''] = previewRoute;
+        const preview = store.preview(id);
+        if (!preview) throw new RequestError(404, 'Versão não encontrada.');
+        const html = renderSite(preview.project);
+        if (request.method === 'GET' && action === '') {
+          return json(response, 200, {
+            id: preview.id, leadId: preview.lead_id, version: preview.version, status: preview.status,
+            published: !!preview.public_token,
+            publicUrl: preview.public_token && config.previewHosting ? config.publicOrigin + '/p/' + preview.public_token : '',
+            project: normalizeProject(preview.project), validation: validateSite(html, preview.project),
+          });
+        }
+        if (request.method === 'GET' && action === 'html') {
+          return send(response, 200, html, 'text/html; charset=utf-8', { 'Content-Security-Policy': PREVIEW_CSP, 'X-Robots-Tag': 'noindex, nofollow' });
+        }
+        if (request.method === 'GET' && action === 'export') {
+          return zipResponse(response, exportPackage(preview.project, { version: preview.version, status: preview.status }));
+        }
+        if (request.method === 'POST' && action === 'restore') {
+          await jsonBody(request, config);
+          return json(response, 201, userError(() => store.restorePreview(id)));
+        }
+        if (request.method === 'POST' && action === 'approve') {
+          await jsonBody(request, config);
+          const validation = validateSite(html, preview.project);
+          if (!validation.ok) throw new RequestError(422, 'Corrija os erros da validação antes de aprovar.', { validation });
+          store.approvePreview(id);
+          return json(response, 200, { approved: true, validation });
+        }
+        if (request.method === 'POST' && action === 'publish') {
+          const data = await jsonBody(request, config);
+          if (data.publish !== false && !config.previewHosting) {
+            throw new RequestError(409, 'A hospedagem de prévias não está configurada. Exporte o pacote ou configure OFFICE_PREVIEW_HOSTING e OFFICE_PUBLIC_ORIGIN.');
+          }
+          if (data.publish !== false && preview.project.demo) throw new RequestError(400, 'Prévias de demonstração não podem ser publicadas.');
+          const token = userError(() => store.publishPreview(id, data.publish !== false));
+          return json(response, 200, { published: !!token, publicUrl: token ? config.publicOrigin + '/p/' + token : '' });
+        }
       }
       throw new RequestError(404, 'Página não encontrada.');
     } catch (error) {
-      if (error instanceof RequestError) return json(response, error.status, { error: error.message });
+      if (error instanceof RequestError) return json(response, error.status, { error: error.message, ...error.extra });
       console.error('Falha no servidor', error.code || error.name);
       return json(response, 500, { error: 'Falha interna no escritório.' });
     }
   });
 }
-

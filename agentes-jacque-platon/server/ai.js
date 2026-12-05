@@ -11,6 +11,8 @@ export class ProviderError extends Error {
 }
 
 export async function request(fetcher, endpoint, provider, token, body, timeoutMs) {
+  // Sem chave nenhuma chamada é feita e nenhum resultado é inventado.
+  if (!token) throw new ProviderError(provider, 0, 'chave_ausente', true);
   let response;
   try {
     response = await fetcher(endpoint, {
@@ -46,8 +48,9 @@ export function structured(schema, name) {
   return { format: { type: 'json_schema', strict: true, name, schema } };
 }
 
-export function usage(response) {
+export function usage(response, model = '') {
   return {
+    model: String(response.model || model || '').slice(0, 60),
     input: Number(response.usage?.input_tokens) || 0,
     output: Number(response.usage?.output_tokens) || 0,
     searches: (response.output ?? []).filter(item => item.type === 'web_search_call').length,
