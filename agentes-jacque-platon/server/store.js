@@ -347,7 +347,8 @@ export function openStore(path, options = {}) {
         const pick = (field, value) => (keepManual ? previous[field] || value : value || previous[field]);
         const merged = {
           ...previous,
-          business: keepManual ? previous.business : lead.business,
+          // O nome do primeiro registro é mantido; grafias alternativas não o substituem.
+          business: previous.business || lead.business,
           segment: keepManual ? previous.segment : lead.segment,
           city: keepManual ? previous.city : lead.city,
           evidence: keepManual ? previous.evidence : lead.evidence,

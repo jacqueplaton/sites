@@ -46,13 +46,17 @@ export function builderInput(lead) {
   };
 }
 
+function capitalize(value) {
+  return value ? value[0].toLocaleUpperCase('pt-BR') + value.slice(1) : value;
+}
+
 export function localBrief(lead) {
   const city = String(lead.city ?? '').split(',')[0].trim();
   const segment = String(lead.segment ?? '').trim();
   return {
     leadId: lead.id,
     layout: layoutFor(segment),
-    headline: segment && city ? segment + ' em ' + city : segment || city,
+    headline: capitalize(segment && city ? segment + ' em ' + city : segment || city),
     intro: 'Conheça ' + lead.business + (segment ? ', ' + segment.toLocaleLowerCase('pt-BR') : '') + (city ? ' em ' + city : '') + '.',
     services: (lead.services ?? []).map((_, index) => ({ index, summary: '' })),
     pending: [],

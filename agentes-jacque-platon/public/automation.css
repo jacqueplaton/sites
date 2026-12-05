@@ -27,3 +27,61 @@
 }
 @media (max-width: 372px) { .main-nav .nav-icon { display: none; } }
 
+
+/* Versão 3.0: estado dos agentes, controles, fila detalhada e construtor com versões. */
+.agent-detail { margin-top: 6px; color: var(--dim); font-size: .86rem; min-height: 1.2em; }
+.state-chip[data-state="researching"], .state-chip[data-state="building"] { background: #3a2c17; color: var(--amber); }
+.state-chip[data-state="error"] { background: #3d1f24; color: #ffb3b3; }
+.state-chip[data-state="done"] { background: #173328; color: var(--mint); }
+.state-chip[data-state="disabled"] { background: #26262f; color: var(--dim); }
+.cycle-panel { padding: 17px; margin-bottom: 16px; }
+.cycle-summary { display: grid; gap: 10px; margin-top: 10px; }
+.cycle-block { display: grid; gap: 3px; padding: 10px 12px; border-left: 3px solid var(--amber); background: #1f1f2b; border-radius: 0 10px 10px 0; }
+.cycle-block.is-demo { border-left-color: var(--lilac); }
+.cycle-block p { font-size: .9rem; }
+.night-side { display: grid; gap: 16px; align-content: start; }
+.routine-list { display: grid; gap: 10px; margin: 12px 0; }
+.routine-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.routine-row p { font-size: .88rem; }
+.demo-actions { margin: 4px 0 8px; }
+.config-missing { margin: 10px 0 12px; padding-left: 18px; color: #f4cfb1; font-size: .9rem; }
+.config-missing li + li { margin-top: 4px; }
+.config-missing li.ok { color: var(--mint); list-style: none; margin-left: -18px; }
+.config-visible { display: grid; grid-template-columns: minmax(120px, auto) 1fr; gap: 4px 12px; margin: 0; font-size: .88rem; }
+.config-visible dt { color: var(--dim); }
+.config-visible dd { margin: 0; overflow-wrap: anywhere; }
+.queue-filters { display: grid; grid-template-columns: minmax(140px, .8fr) 1fr; gap: 10px; margin-top: 12px; }
+.chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-row .state-chip { font-size: .78rem; white-space: normal; }
+.demo-chip { display: inline-block; vertical-align: middle; font-size: .72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #2e2747; color: var(--lilac); letter-spacing: .02em; }
+.night-lead.is-demo { border-style: dashed; border-color: #574d82; }
+.night-lead.is-discarded { opacity: .7; }
+.eligibility-eligible { background: #173328; color: var(--mint); }
+.eligibility-withdrawn, .stage-failed, .stage-review { background: #3d1f24; color: #ffb3b3; }
+.night-details { border-top: 1px solid var(--line); padding-top: 6px; }
+.night-details summary { cursor: pointer; font-weight: 600; font-size: .92rem; padding: 4px 0; }
+.night-details textarea { margin-top: 6px; }
+.criteria { margin: 6px 0 4px; padding-left: 18px; font-size: .88rem; color: var(--muted); display: grid; gap: 4px; }
+.criteria strong { color: var(--text); font-weight: 600; }
+.commercial-select { display: flex; align-items: center; gap: 8px; font-size: .88rem; }
+.commercial-select select { width: auto; min-height: 36px; padding: 4px 8px; }
+.usage-summary { display: grid; gap: 10px; margin-top: 10px; }
+.usage-block p { font-size: .88rem; }
+.server-preview { display: grid; gap: 8px; padding: 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 12px; background: #1f1f2b; }
+.server-preview-title { font-size: .9rem; overflow-wrap: anywhere; }
+.version-picker select { min-height: 36px; padding: 4px 8px; width: auto; max-width: 100%; }
+.validation { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 4px; font-size: .86rem; }
+.validation li { padding: 6px 10px; border-radius: 8px; }
+.validation-error { background: #3d1f24; color: #ffc9c9; }
+.validation-warning { background: #33291b; color: #f4d6b1; }
+.validation-ok { background: #173328; color: var(--mint); }
+.layout-picker { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.swatch-clinica { background: linear-gradient(135deg, #f5f8f7 50%, #1d6b64 50%); }
+.swatch-clima { background: linear-gradient(135deg, #0c2340 50%, #ffd166 50%); }
+.swatch-eletrica { background: repeating-linear-gradient(-45deg, #ffc93c 0 6px, #15171a 6px 12px); }
+@media (max-width: 600px) {
+  .queue-filters { grid-template-columns: 1fr; }
+  .routine-row { align-items: flex-start; flex-direction: column; }
+  .config-visible { grid-template-columns: 1fr; }
+  .config-visible dd { margin-bottom: 6px; }
+}

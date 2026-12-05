@@ -60,7 +60,8 @@
                 <span class="state-chip" id="sdr-state">Aguardando</span>
               </div>
               <h2>SDR</h2>
-              <p>Qualifica empresas e prepara a primeira abordagem.</p>
+              <p>Pesquisa, qualifica empresas e prepara a primeira abordagem.</p>
+              <p class="agent-detail" id="sdr-detail"></p>
               <a class="button secondary" href="#sdr">Abrir prospecção</a>
             </article>
             <article class="agent-card panel agent-builder">
@@ -69,17 +70,22 @@
                 <span class="state-chip" id="builder-state">Aguardando</span>
               </div>
               <h2>Construtor de sites</h2>
-              <p>Gera uma página a partir dos dados de uma empresa.</p>
+              <p>Gera prévias a partir dos fatos verificados pelo SDR.</p>
+              <p class="agent-detail" id="builder-detail"></p>
               <a class="button secondary" href="#construtor">Abrir construtor</a>
             </article>
           </section>
         </div>
 
         <div class="metrics" aria-label="Resumo">
-          <div class="metric panel"><span>Empresas cadastradas</span><strong id="lead-count">0</strong></div>
+          <div class="metric panel"><span id="lead-count-label">Empresas na fila</span><strong id="lead-count">0</strong></div>
           <div class="metric panel"><span>Prioridade alta</span><strong id="priority-count">0</strong></div>
-          <div class="metric panel"><span>Sites gerados</span><strong id="site-count">0</strong></div>
+          <div class="metric panel"><span id="site-count-label">Prévias prontas</span><strong id="site-count">0</strong></div>
         </div>
+        <section class="panel cycle-panel" aria-labelledby="cycle-title">
+          <div class="panel-heading"><h2 id="cycle-title">Último ciclo</h2><a class="text-button" href="#automacao">Abrir fila</a></div>
+          <div id="cycle-summary" class="cycle-summary"><p class="empty-copy">Carregando o resumo da automação…</p></div>
+        </section>
         <section class="activity panel" aria-labelledby="activity-title">
           <h2 id="activity-title">Atividade recente</h2>
           <ul id="activity-list" class="activity-list"></ul>
@@ -148,24 +154,43 @@
                   <input name="city" placeholder="Ex. Natal, RN" maxlength="75" required>
                 </label>
               </div>
+              <label>Chamada <small>Opcional</small>
+                <input name="headline" placeholder="Ex. Climatização residencial em Natal" maxlength="110">
+              </label>
               <label>Texto principal <small>Opcional</small>
-                <textarea name="intro" rows="2" placeholder="Serviço, público e diferencial da empresa" maxlength="360"></textarea>
+                <textarea name="intro" rows="2" placeholder="Serviço, público e diferencial confirmados com a empresa" maxlength="360"></textarea>
               </label>
-              <label>Serviços <small>Um por linha</small>
-                <textarea name="services" rows="3" placeholder="Instalação de ar-condicionado&#10;Limpeza e higienização&#10;Manutenção preventiva" maxlength="1800" required></textarea>
+              <label>Serviços <small>Um por linha · Nome | detalhe</small>
+                <textarea name="services" rows="3" placeholder="Instalação de ar-condicionado&#10;Limpeza e higienização&#10;Manutenção preventiva" maxlength="1800"></textarea>
               </label>
-              <label>WhatsApp <small>Opcional</small>
+              <label>Área de atendimento <small>Opcional</small>
+                <input name="serviceArea" placeholder="Ex. Natal, Parnamirim" maxlength="160">
+              </label>
+              <label>WhatsApp da empresa <small>Não use o seu número</small>
                 <input name="phone" type="tel" inputmode="tel" placeholder="DDD + número" maxlength="26">
               </label>
+              <label class="permission-check"><input name="phoneVerified" type="checkbox"> Confirmei que este número é o contato oficial da empresa. Sem esta confirmação a prévia não mostra o botão de WhatsApp.</label>
+              <label>Itens a confirmar <small>Um por linha · aparecem na prévia</small>
+                <textarea name="pending" rows="2" placeholder="Ex. Confirmar horário de atendimento" maxlength="1200"></textarea>
+              </label>
               <fieldset>
-                <legend>Estilo do site</legend>
-                <div class="theme-picker">
-                  <label class="theme"><input type="radio" name="theme" value="solar" checked><span class="swatch swatch-solar"></span><span>Âmbar</span></label>
-                  <label class="theme"><input type="radio" name="theme" value="coastal"><span class="swatch swatch-coastal"></span><span>Oceano</span></label>
-                  <label class="theme"><input type="radio" name="theme" value="studio"><span class="swatch swatch-studio"></span><span>Índigo</span></label>
+                <legend>Composição</legend>
+                <div class="theme-picker layout-picker">
+                  <label class="theme"><input type="radio" name="layout" value="clinica"><span class="swatch swatch-clinica"></span><span>Clínica</span></label>
+                  <label class="theme"><input type="radio" name="layout" value="climatizacao"><span class="swatch swatch-clima"></span><span>Climatização</span></label>
+                  <label class="theme"><input type="radio" name="layout" value="eletrica"><span class="swatch swatch-eletrica"></span><span>Elétrica</span></label>
+                  <label class="theme"><input type="radio" name="layout" value="geral" checked><span class="swatch swatch-solar"></span><span>Geral</span></label>
                 </div>
               </fieldset>
-              <button class="button primary full" id="generate-site" type="submit"><span aria-hidden="true">✦</span> Gerar site</button>
+              <fieldset id="palette-field">
+                <legend>Paleta da composição Geral</legend>
+                <div class="theme-picker">
+                  <label class="theme"><input type="radio" name="palette" value="solar" checked><span class="swatch swatch-solar"></span><span>Âmbar</span></label>
+                  <label class="theme"><input type="radio" name="palette" value="coastal"><span class="swatch swatch-coastal"></span><span>Oceano</span></label>
+                  <label class="theme"><input type="radio" name="palette" value="studio"><span class="swatch swatch-studio"></span><span>Índigo</span></label>
+                </div>
+              </fieldset>
+              <button class="button primary full" id="generate-site" type="submit"><span aria-hidden="true">✦</span> Gerar prévia</button>
             </form>
           </section>
 
@@ -175,8 +200,20 @@
               <div class="actions" id="export-actions" hidden>
                 <button class="text-button" id="toggle-phone" type="button" aria-pressed="false">Tela de celular</button>
                 <button class="button compact secondary" id="download-site" type="button">Baixar HTML</button>
+                <button class="button compact secondary" id="export-zip" type="button">Exportar pacote</button>
               </div>
             </div>
+            <div class="server-preview" id="server-preview" hidden>
+              <p class="server-preview-title"><span class="state-chip" id="server-preview-chip"></span> <span id="server-preview-text"></span></p>
+              <div class="actions">
+                <button class="button compact primary" id="approve-preview" type="button">Aprovar esta versão</button>
+                <button class="button compact secondary" id="publish-preview" type="button">Ativar link privado</button>
+                <label class="version-picker"><span class="sr-only">Versões</span><select id="version-select"></select></label>
+                <button class="text-button" id="restore-version" type="button">Restaurar versão</button>
+              </div>
+              <p class="empty-copy" id="public-link" hidden></p>
+            </div>
+            <ul class="validation" id="validation-list" aria-label="Validação da prévia" hidden></ul>
             <div class="preview-area" id="site-preview-area">
               <div class="preview-empty" id="preview-empty">
                 <div class="preview-sketch" aria-hidden="true"><div></div><i></i><i></i><i></i></div>
@@ -188,7 +225,7 @@
           </section>
         </div>
         <section class="panel history" aria-labelledby="history-title">
-          <h2 id="history-title">Sites gerados</h2>
+          <h2 id="history-title">Projetos manuais neste navegador</h2>
           <div id="site-list" class="list"></div>
         </section>
       </section>
@@ -196,49 +233,90 @@
         <header class="page-head">
           <div>
             <h1 id="automation-title" tabindex="-1">Automação</h1>
-            <p>Pesquisa, geração de prévias e prospecção programadas.</p>
+            <p>Pesquisa e prévias de madrugada; fila organizada pela manhã.</p>
           </div>
           <button type="button" class="button secondary" id="night-reload">Atualizar fila</button>
         </header>
         <p id="night-error" class="night-error panel" role="status" hidden></p>
-        <div class="metrics" id="night-schedule" aria-label="Horários programados"></div>
         <div class="night-grid">
-          <section class="panel night-panel" aria-labelledby="night-list-title">
-            <div class="panel-heading"><h2 id="night-list-title">Fila de empresas</h2><span id="night-count" class="count">0</span></div>
-            <div id="night-leads" class="list"></div>
+          <section class="panel night-panel" aria-labelledby="controls-title">
+            <h2 id="controls-title">Controles</h2>
+            <div id="routine-controls" class="routine-list"></div>
+            <div class="actions demo-actions">
+              <button type="button" class="button secondary" id="run-demo">Executar pesquisa de teste</button>
+              <button type="button" class="text-button" id="clear-demo">Remover dados de teste</button>
+            </div>
+            <p class="empty-copy">A pesquisa de teste usa empresas fictícias, não chama APIs pagas e não envia mensagens.</p>
           </section>
-          <section class="panel night-panel" aria-labelledby="permission-title">
-            <h2 id="permission-title">Autorização de WhatsApp</h2>
-            <form class="stack" id="consent-form">
-              <label>Empresa
-                <select name="leadId" required></select>
-              </label>
-              <label>WhatsApp fornecido pelo contato
-                <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número" required>
-              </label>
-              <label>Data e hora da autorização
-                <input name="consentAt" type="datetime-local" required>
-                <small>Use a hora local do seu aparelho.</small>
-              </label>
-              <label>Referência do consentimento
-                <input name="evidence" maxlength="360" minlength="8" placeholder="Ex. Formulário de orçamento, protocolo 123" required>
-              </label>
-              <label class="permission-check"><input name="confirmed" type="checkbox" required> A pessoa autorizou receber mensagens comerciais da Jacque Platon pelo WhatsApp.</label>
-              <button type="submit" class="button primary">Registrar autorização</button>
-            </form>
-            <form class="stack optout-form" id="optout-form">
-              <label>Registrar cancelamento
-                <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número" required>
-              </label>
-              <button type="submit" class="button secondary">Cancelar autorização</button>
-            </form>
-            <ul id="permission-list" class="permission-list" aria-label="Autorizações recentes"></ul>
+          <section class="panel night-panel" aria-labelledby="pending-title">
+            <h2 id="pending-title">Configuração</h2>
+            <ul id="config-missing" class="config-missing"></ul>
+            <dl id="config-visible" class="config-visible"></dl>
           </section>
         </div>
-        <section class="panel activity" aria-labelledby="night-history-title">
-          <h2 id="night-history-title">Execuções recentes</h2>
-          <ul id="night-history" class="activity-list"></ul>
+        <div class="metrics" id="night-schedule" aria-label="Horários programados"></div>
+        <section class="panel night-panel cycle-panel" aria-labelledby="night-cycle-title">
+          <h2 id="night-cycle-title">Resumo do último ciclo</h2>
+          <div id="night-cycle" class="cycle-summary"></div>
         </section>
+        <div class="night-grid">
+          <section class="panel night-panel" aria-labelledby="night-list-title">
+            <div class="panel-heading"><h2 id="night-list-title">Fila de oportunidades</h2><span id="night-count" class="count">0</span></div>
+            <div class="queue-filters">
+              <label>Etapa
+                <select id="stage-filter"><option value="">Todas as ativas</option></select>
+              </label>
+              <label>Buscar
+                <input id="queue-search" type="search" placeholder="Empresa, nicho ou cidade" autocomplete="off">
+              </label>
+            </div>
+            <div id="night-leads" class="list"></div>
+          </section>
+          <div class="night-side">
+            <section class="panel night-panel" aria-labelledby="permission-title">
+              <h2 id="permission-title">Autorização de WhatsApp</h2>
+              <p class="empty-copy">Número publicado na internet não é autorização. Registre apenas números fornecidos pelo próprio contato, com data e referência.</p>
+              <form class="stack" id="consent-form">
+                <label>Empresa
+                  <select name="leadId" required></select>
+                </label>
+                <label>WhatsApp fornecido pelo contato
+                  <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número" required>
+                </label>
+                <label>Data e hora da autorização
+                  <input name="consentAt" type="datetime-local" required>
+                  <small>Use a hora local do seu aparelho.</small>
+                </label>
+                <label>Referência do consentimento
+                  <input name="evidence" maxlength="360" minlength="8" placeholder="Ex. Formulário de orçamento, protocolo 123" required>
+                </label>
+                <label class="permission-check"><input name="confirmed" type="checkbox" required> A pessoa autorizou receber mensagens comerciais da Jacque Platon pelo WhatsApp.</label>
+                <button type="submit" class="button primary">Registrar autorização</button>
+              </form>
+              <form class="stack optout-form" id="optout-form">
+                <label>Registrar cancelamento
+                  <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número" required>
+                </label>
+                <button type="submit" class="button secondary">Cancelar autorização</button>
+              </form>
+              <ul id="permission-list" class="permission-list" aria-label="Autorizações recentes"></ul>
+            </section>
+            <section class="panel night-panel" aria-labelledby="usage-title">
+              <h2 id="usage-title">Consumo</h2>
+              <div id="usage-summary" class="usage-summary"></div>
+            </section>
+          </div>
+        </div>
+        <div class="night-grid">
+          <section class="panel activity" aria-labelledby="night-history-title">
+            <h2 id="night-history-title">Execuções recentes</h2>
+            <ul id="night-history" class="activity-list"></ul>
+          </section>
+          <section class="panel activity" aria-labelledby="events-title">
+            <h2 id="events-title">Histórico das empresas</h2>
+            <ul id="night-events" class="activity-list"></ul>
+          </section>
+        </div>
       </section>
     </main>
   </div>

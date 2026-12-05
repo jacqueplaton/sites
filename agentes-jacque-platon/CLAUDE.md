@@ -11,6 +11,10 @@ Jacque é especialista em presença digital, sites e Google. Atende pequenos neg
 - Node.js 24+, JavaScript ESM, SQLite nativo; sem dependências npm externas.
 - `server/agents/sdr.js`: pesquisa pública com fontes pela API da OpenAI.
 - `server/agents/construtor.js`: briefings estruturados para as prévias.
+- `server/agents/sitecheck.js`: verificação segura do site oficial; `server/agents/demo.js`: provedores fictícios do ciclo de teste.
+- `public/sdr-rules.js`, `public/site.js`, `public/stages.js`: pontuação, renderizador/validação e etapas, compartilhados entre painel e servidor.
+- `server/export.js`, `server/zip.js`, `server/usage.js`: pacote estático e estimativa de custo.
+- Migrações do banco documentadas em `docs/MIGRACOES.md`.
 - `server/ai.js`: transporte HTTP, respostas estruturadas e erros.
 - `server/providers.js`: compõe os agentes e a integração com WhatsApp.
 - `server/engine.js`: agenda as rotinas em `America/Sao_Paulo`.
