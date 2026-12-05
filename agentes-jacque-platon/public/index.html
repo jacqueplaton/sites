@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14141b">
+  <meta name="description" content="Escritório virtual de Jacque Platon para qualificar oportunidades e construir sites.">
+  <title>Escritório Virtual · Jacque Platon</title>
+  <link rel="stylesheet" href="./app.css">
+  <link rel="stylesheet" href="./automation.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <div class="workspace">
+    <aside class="sidebar">
+      <a class="brand" href="#escritorio" aria-label="Jacque Platon, escritório">
+        <span class="brand-mark" aria-hidden="true">JP</span>
+        <span><strong>Jacque Platon</strong><small>Presença digital</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Áreas do escritório">
+        <a href="#escritorio" data-nav="escritorio"><span class="nav-icon icon-office" aria-hidden="true"></span> Escritório</a>
+        <a href="#sdr" data-nav="sdr"><span class="nav-icon icon-sdr" aria-hidden="true"></span> SDR</a>
+        <a href="#construtor" data-nav="construtor"><span class="nav-icon icon-site" aria-hidden="true"></span> Construtor</a>
+        <a href="#automacao" data-nav="automacao"><span class="nav-icon icon-clock" aria-hidden="true"></span> Automação</a>
+      </nav>
+      <div class="sidebar-note">
+        <span class="local-icon" aria-hidden="true"></span>
+        <span>Projetos manuais salvos neste navegador</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="view" id="page-escritorio" aria-labelledby="office-title">
+        <header class="page-head">
+          <div>
+            <h1 id="office-title" tabindex="-1">Escritório virtual</h1>
+            <p>Da primeira pesquisa à prévia do site.</p>
+          </div>
+          <button type="button" class="button primary" data-new-lead><span aria-hidden="true">+</span> Nova empresa</button>
+        </header>
+
+        <div class="office-grid">
+          <section class="office-card panel" aria-labelledby="floor-title">
+            <div class="office-head">
+              <h2 id="floor-title">Sala de trabalho</h2>
+              <span class="office-state"><span class="presence-dot" aria-hidden="true"></span><span id="office-state">Sala disponível</span></span>
+            </div>
+            <div class="stage" id="office-stage">
+              <canvas id="office-canvas" width="1000" height="610" aria-hidden="true"></canvas>
+              <a class="desk-link desk-sdr" href="#sdr"><i aria-hidden="true"></i> SDR</a>
+              <a class="desk-link desk-builder" href="#construtor"><i aria-hidden="true"></i> Construtor</a>
+            </div>
+            <div class="office-tip">Selecione uma mesa para abrir o agente.</div>
+          </section>
+
+          <section class="agent-stack" aria-label="Agentes">
+            <article class="agent-card panel agent-sdr">
+              <div class="agent-card-top">
+                <span class="agent-icon" aria-hidden="true"><span class="nav-icon icon-sdr"></span></span>
+                <span class="state-chip" id="sdr-state">Aguardando</span>
+              </div>
+              <h2>SDR</h2>
+              <p>Qualifica empresas e prepara a primeira abordagem.</p>
+              <a class="button secondary" href="#sdr">Abrir prospecção</a>
+            </article>
+            <article class="agent-card panel agent-builder">
+              <div class="agent-card-top">
+                <span class="agent-icon" aria-hidden="true"><span class="nav-icon icon-site"></span></span>
+                <span class="state-chip" id="builder-state">Aguardando</span>
+              </div>
+              <h2>Construtor de sites</h2>
+              <p>Gera uma página a partir dos dados de uma empresa.</p>
+              <a class="button secondary" href="#construtor">Abrir construtor</a>
+            </article>
+          </section>
+        </div>
+
+        <div class="metrics" aria-label="Resumo">
+          <div class="metric panel"><span>Empresas cadastradas</span><strong id="lead-count">0</strong></div>
+          <div class="metric panel"><span>Prioridade alta</span><strong id="priority-count">0</strong></div>
+          <div class="metric panel"><span>Sites gerados</span><strong id="site-count">0</strong></div>
+        </div>
+        <section class="activity panel" aria-labelledby="activity-title">
+          <h2 id="activity-title">Atividade recente</h2>
+          <ul id="activity-list" class="activity-list"></ul>
+        </section>
+      </section>
+
+      <section class="view" id="page-sdr" aria-labelledby="sdr-title" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="sdr-title" tabindex="-1">SDR</h1>
+            <p>Pesquise empresas, registre o que encontrou e gere uma abordagem.</p>
+          </div>
+          <button type="button" class="button primary" data-new-lead><span aria-hidden="true">+</span> Nova empresa</button>
+        </header>
+        <section class="panel search-card" aria-labelledby="search-title">
+          <h2 id="search-title">Buscar empresas</h2>
+          <form id="maps-form" class="search-form">
+            <label>Nicho
+              <input name="niche" placeholder="Ex. clínicas odontológicas" maxlength="100" required>
+            </label>
+            <label>Cidade ou região
+              <input name="area" placeholder="Ex. Natal, RN" maxlength="100" required>
+            </label>
+            <button class="button secondary" type="submit">Abrir Google Maps</button>
+          </form>
+        </section>
+        <div class="sdr-grid">
+          <section class="panel queue" aria-labelledby="queue-title">
+            <div class="panel-heading">
+              <h2 id="queue-title">Empresas</h2>
+              <span class="count" id="queue-count">0</span>
+            </div>
+            <label class="sr-only" for="lead-filter">Filtrar empresas</label>
+            <input class="filter" id="lead-filter" type="search" placeholder="Buscar na lista" autocomplete="off">
+            <div id="lead-list" class="list"></div>
+          </section>
+          <section class="panel opportunity" aria-labelledby="detail-title">
+            <div id="lead-detail"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="view" id="page-construtor" aria-labelledby="builder-title" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="builder-title" tabindex="-1">Construtor de sites</h1>
+            <p>Informe os dados do negócio e gere uma página pronta para revisar.</p>
+          </div>
+          <button type="button" class="button secondary" id="new-site">Novo projeto</button>
+        </header>
+        <div class="builder-grid">
+          <section class="panel builder-form-panel" aria-labelledby="site-data-title">
+            <div class="panel-heading">
+              <h2 id="site-data-title">Dados do site</h2>
+              <button class="text-button" id="site-example" type="button">Usar exemplo</button>
+            </div>
+            <form id="builder-form" class="stack">
+              <label>Nome da empresa
+                <input name="business" placeholder="Ex. Horizonte Climatização" maxlength="96" required>
+              </label>
+              <div class="form-row">
+                <label>Segmento
+                  <input name="segment" placeholder="Ex. Climatização" maxlength="75" required>
+                </label>
+                <label>Cidade
+                  <input name="city" placeholder="Ex. Natal, RN" maxlength="75" required>
+                </label>
+              </div>
+              <label>Texto principal <small>Opcional</small>
+                <textarea name="intro" rows="2" placeholder="Serviço, público e diferencial da empresa" maxlength="360"></textarea>
+              </label>
+              <label>Serviços <small>Um por linha</small>
+                <textarea name="services" rows="3" placeholder="Instalação de ar-condicionado&#10;Limpeza e higienização&#10;Manutenção preventiva" maxlength="1800" required></textarea>
+              </label>
+              <label>WhatsApp <small>Opcional</small>
+                <input name="phone" type="tel" inputmode="tel" placeholder="DDD + número" maxlength="26">
+              </label>
+              <fieldset>
+                <legend>Estilo do site</legend>
+                <div class="theme-picker">
+                  <label class="theme"><input type="radio" name="theme" value="solar" checked><span class="swatch swatch-solar"></span><span>Âmbar</span></label>
+                  <label class="theme"><input type="radio" name="theme" value="coastal"><span class="swatch swatch-coastal"></span><span>Oceano</span></label>
+                  <label class="theme"><input type="radio" name="theme" value="studio"><span class="swatch swatch-studio"></span><span>Índigo</span></label>
+                </div>
+              </fieldset>
+              <button class="button primary full" id="generate-site" type="submit"><span aria-hidden="true">✦</span> Gerar site</button>
+            </form>
+          </section>
+
+          <section class="panel preview-panel" aria-labelledby="preview-title">
+            <div class="panel-heading preview-head">
+              <h2 id="preview-title">Prévia</h2>
+              <div class="actions" id="export-actions" hidden>
+                <button class="text-button" id="toggle-phone" type="button" aria-pressed="false">Tela de celular</button>
+                <button class="button compact secondary" id="download-site" type="button">Baixar HTML</button>
+              </div>
+            </div>
+            <div class="preview-area" id="site-preview-area">
+              <div class="preview-empty" id="preview-empty">
+                <div class="preview-sketch" aria-hidden="true"><div></div><i></i><i></i><i></i></div>
+                <strong>Sua próxima página aparece aqui.</strong>
+                <span>Preencha os dados e selecione Gerar site.</span>
+              </div>
+              <iframe id="site-frame" title="Prévia do site gerado" sandbox="allow-popups allow-popups-to-escape-sandbox" hidden></iframe>
+            </div>
+          </section>
+        </div>
+        <section class="panel history" aria-labelledby="history-title">
+          <h2 id="history-title">Sites gerados</h2>
+          <div id="site-list" class="list"></div>
+        </section>
+      </section>
+      <section class="view" id="page-automacao" aria-labelledby="automation-title" hidden>
+        <header class="page-head">
+          <div>
+            <h1 id="automation-title" tabindex="-1">Automação</h1>
+            <p>Pesquisa, geração de prévias e prospecção programadas.</p>
+          </div>
+          <button type="button" class="button secondary" id="night-reload">Atualizar fila</button>
+        </header>
+        <p id="night-error" class="night-error panel" role="status" hidden></p>
+        <div class="metrics" id="night-schedule" aria-label="Horários programados"></div>
+        <div class="night-grid">
+          <section class="panel night-panel" aria-labelledby="night-list-title">
+            <div class="panel-heading"><h2 id="night-list-title">Fila de empresas</h2><span id="night-count" class="count">0</span></div>
+            <div id="night-leads" class="list"></div>
+          </section>
+          <section class="panel night-panel" aria-labelledby="permission-title">
+            <h2 id="permission-title">Autorização de WhatsApp</h2>
+            <form class="stack" id="consent-form">
+              <label>Empresa
+                <select name="leadId" required></select>
+              </label>
+              <label>WhatsApp fornecido pelo contato
+                <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número" required>
+              </label>
+              <label>Data e hora da autorização
+                <input name="consentAt" type="datetime-local" required>
+                <small>Use a hora local do seu aparelho.</small>
+              </label>
+              <label>Referência do consentimento
+                <input name="evidence" maxlength="360" minlength="8" placeholder="Ex. Formulário de orçamento, protocolo 123" required>
+              </label>
+              <label class="permission-check"><input name="confirmed" type="checkbox" required> A pessoa autorizou receber mensagens comerciais da Jacque Platon pelo WhatsApp.</label>
+              <button type="submit" class="button primary">Registrar autorização</button>
+            </form>
+            <form class="stack optout-form" id="optout-form">
+              <label>Registrar cancelamento
+                <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número" required>
+              </label>
+              <button type="submit" class="button secondary">Cancelar autorização</button>
+            </form>
+            <ul id="permission-list" class="permission-list" aria-label="Autorizações recentes"></ul>
+          </section>
+        </div>
+        <section class="panel activity" aria-labelledby="night-history-title">
+          <h2 id="night-history-title">Execuções recentes</h2>
+          <ul id="night-history" class="activity-list"></ul>
+        </section>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="lead-dialog" class="dialog" aria-labelledby="lead-dialog-title">
+    <form id="lead-form" class="stack">
+      <div class="panel-heading">
+        <h2 id="lead-dialog-title">Nova empresa</h2>
+        <button id="close-lead" type="button" class="close" aria-label="Fechar">×</button>
+      </div>
+      <label>Nome da empresa
+        <input name="business" placeholder="Nome que aparece no Google" maxlength="96" required autofocus>
+      </label>
+      <div class="form-row">
+        <label>Segmento
+          <input name="segment" placeholder="Ex. Serviços elétricos" maxlength="75" required>
+        </label>
+        <label>Cidade
+          <input name="city" placeholder="Ex. Natal, RN" maxlength="75" required>
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Site
+          <select name="website">
+            <option value="unknown">Ainda não verifiquei</option>
+            <option value="missing">Sem site identificado</option>
+            <option value="improve">Site pode melhorar</option>
+            <option value="good">Site adequado</option>
+          </select>
+        </label>
+        <label>Perfil da Empresa no Google
+          <select name="profile">
+            <option value="unknown">Ainda não verifiquei</option>
+            <option value="improve">Perfil pode melhorar</option>
+            <option value="good">Perfil bem preenchido</option>
+            <option value="missing">Sem perfil identificado</option>
+          </select>
+        </label>
+      </div>
+      <label>WhatsApp comercial <small>Opcional</small>
+        <input name="phone" type="tel" inputmode="tel" maxlength="26" placeholder="DDD + número">
+      </label>
+      <label>O que você observou <small>Opcional</small>
+        <textarea name="observation" rows="2" maxlength="360" placeholder="Ex. O perfil tem boas avaliações e não informa como pedir orçamento."></textarea>
+      </label>
+      <div class="dialog-actions">
+        <button class="text-button" id="example-lead" type="button">Usar exemplo</button>
+        <button class="button primary" type="submit">Salvar empresa</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
+
